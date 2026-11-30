@@ -71,12 +71,12 @@ if [ "$PLATFORM" = "macos" ]; then
     CXX="$(xcrun --find clang++)"
     CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-L$DEPS/lib -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
-    LIBS_EXTRA="-lc++"
+    LIBS_EXTRA="-lc++ -lpgcommon -lpgport -lssl -lcrypto -lz"
     export PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig:$DEPS/lib64/pkgconfig"
 else
     CFLAGS_BASE="-O2 -fPIC"
     LDFLAGS_BASE="-L$DEPS/lib"
-    LIBS_EXTRA="-lstdc++ -lpthread -ldl -lm"
+    LIBS_EXTRA="-lstdc++ -lpthread -ldl -lm -lpgcommon -lpgport -lssl -lcrypto -lz"
     CC="${CC:-cc}"
     CXX="${CXX:-c++}"
     export PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig:$DEPS/lib64/pkgconfig"
@@ -96,7 +96,7 @@ export PATH="$DEPS/bin:$PATH"
 for lib in \
     libssl.a libcrypto.a libz.a libxml2.a libonig.a libcurl.a libzip.a \
     libsodium.a libgmp.a libicuuc.a libicui18n.a libicudata.a libargon2.a \
-    libpng16.a libjpeg.a libfreetype.a libpq.a; do
+    libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon.a libpgport.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"
 done
 

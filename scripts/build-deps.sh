@@ -403,6 +403,8 @@ build_libpq() {
         make -C src/interfaces/libpq install
         make -C src/include install
         make -C src/bin/pg_config install
+        cp src/common/libpgcommon.a "$DEPS/lib/"
+        cp src/port/libpgport.a "$DEPS/lib/"
     )
     rm -f "$DEPS"/lib/libpq.so*
     copy_license "$WORK/postgresql-${POSTGRES_VERSION}/COPYRIGHT" "postgresql/COPYRIGHT"
@@ -432,7 +434,7 @@ log "check static libraries"
 for lib in \
     libssl.a libcrypto.a libz.a libxml2.a libonig.a libcurl.a libzip.a \
     libsodium.a libgmp.a libicuuc.a libicui18n.a libicudata.a libargon2.a \
-    libpng16.a libjpeg.a libfreetype.a libpq.a; do
+    libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon.a libpgport.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"
 done
 
