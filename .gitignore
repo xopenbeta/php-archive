@@ -1,0 +1,12 @@
+.work/
+.deps/
+.deps-download/
+.stage/
+work/
+stage/
+dist/
+*.tar.gz
+*.zip
+*.sha256
+!LICENSE
+.DS_Store

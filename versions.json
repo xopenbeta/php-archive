@@ -1,0 +1,34 @@
+{
+  "versions": [
+    {
+      "version": "8.6.0",
+      "branch": "8.6",
+      "sha256": "62337dccde3d9fcc39797d4529f42637613036eaf3875353c206874e5813a3c1",
+      "windows_build": "vs18"
+    },
+    {
+      "version": "8.5.13",
+      "branch": "8.5",
+      "sha256": "3aeb20a7e667e197929747f76047409196f91f0172357439319cba344df8b3e1",
+      "windows_build": "vs17"
+    },
+    {
+      "version": "8.4.28",
+      "branch": "8.4",
+      "sha256": "deffc88c60fcfb99f683a9f6689e9c91cf41b7cba50bd5f01a232a98c27f2cd4",
+      "windows_build": "vs17"
+    },
+    {
+      "version": "8.3.37",
+      "branch": "8.3",
+      "sha256": "cdd2ed867cb104ececff7c0292142c807c68a6b6da1b114ead4d586fba628a4f",
+      "windows_build": "vs16"
+    },
+    {
+      "version": "8.2.36",
+      "branch": "8.2",
+      "sha256": "c871dbdc1cd3d898e48632c8b5fcc73f1b0e1cbb15ef816579ced7f2ae1696a8",
+      "windows_build": "vs16"
+    }
+  ]
+}
