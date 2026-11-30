@@ -161,10 +161,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build and package PHP
-        run: |
-          ./scripts/build-windows.ps1 \
-            -Version "${{ matrix.version }}" \
-            -VsBuild "${{ matrix.windows_build }}"
+        run: ./scripts/build-windows.ps1 -Version "${{ matrix.version }}" -VsBuild "${{ matrix.windows_build }}"
 
       - name: Upload package
         uses: actions/upload-artifact@v4

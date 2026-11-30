@@ -48,7 +48,7 @@ fetch() {
     fi
     log "download $out"
     mkdir -p "$WORK"
-    curl -fSL --retry 3 --retry-delay 3 --connect-timeout 30 \
+    curl -fsSL --retry 3 --retry-delay 3 --connect-timeout 30 \
         -o "$WORK/$out.part" "$url" || die "failed to download $url"
     mv "$WORK/$out.part" "$WORK/$out"
 }
