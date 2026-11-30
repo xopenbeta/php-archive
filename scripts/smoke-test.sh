@@ -38,18 +38,18 @@ printf '%s\n' "$version_line" | grep -q "PHP ${EXPECTED_VERSION}" \
 
 log "extension check"
 modules="$("$PHP" -c "$INI" -m | tr '[:upper:]' '[:lower:]')"
-missing=()
+missing=""
 for ext in \
     bcmath calendar ctype curl dom exif fileinfo ftp gd gmp iconv intl \
     mbstring mysqli openssl pcntl pdo_mysql pdo_pgsql pdo_sqlite pgsql \
     phar posix shmop soap sockets sodium sqlite3 sysvmsg sysvsem sysvshm \
     tokenizer xmlreader xmlwriter zip; do
-    printf '%s\n' "$modules" | grep -qx "$ext" || missing+=("$ext")
+    printf '%s\n' "$modules" | grep -qx "$ext" || missing="$missing $ext"
 done
-printf '%s\n' "$modules" | grep -qx 'zend opcache' || missing+=("Zend OPcache")
-if [ "${#missing[@]}" -ne 0 ]; then
+printf '%s\n' "$modules" | grep -qx 'zend opcache' || missing="$missing Zend-OPcache"
+if [ -n "$missing" ]; then
     printf '%s\n' "$modules" >&2
-    die "missing extensions: ${missing[*]}"
+    die "missing extensions:$missing"
 fi
 
 log "functional checks"
