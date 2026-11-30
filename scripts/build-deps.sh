@@ -78,7 +78,7 @@ if [ "$PLATFORM" = "macos" ]; then
     export SDKROOT
     CC="$(xcrun --find clang)"
     CXX="$(xcrun --find clang++)"
-    RUN=(arch "-$ARCH")
+    RUN=()
     CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     CMAKE_PLATFORM=(
@@ -375,7 +375,7 @@ build_icu() {
     fetch "$(gh "unicode-org/icu/releases/download/release-${ICU_VERSION}/icu4c-${ICU_VERSION}-sources.tgz")" \
         "icu4c-${ICU_VERSION}-sources.tgz"
     untar "icu4c-${ICU_VERSION}-sources.tgz" "icu"
-    local src="$WORK/icu/icu4c/source"
+    local src="$WORK/icu/source"
     [ -x "$src/configure" ] || die "ICU configure not found under $src"
     log "build ICU ${ICU_VERSION}"
     (

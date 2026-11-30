@@ -69,7 +69,7 @@ if [ "$PLATFORM" = "macos" ]; then
     export SDKROOT
     CC="$(xcrun --find clang)"
     CXX="$(xcrun --find clang++)"
-    RUN=(arch "-$ARCH")
+    RUN=()
     CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-L$DEPS/lib -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LIBS_EXTRA="-lc++"

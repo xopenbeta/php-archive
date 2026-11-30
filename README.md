@@ -57,7 +57,7 @@ php-8.6.0-windows-x86_64.zip
 | 平台 | 架构 | Runner | 说明 |
 |------|------|--------|------|
 | macOS | arm64 (Apple Silicon) | `macos-15` | 最低 macOS 12.0 |
-| macOS | x86_64 (Intel) | `macos-15` | Rosetta + `arch -x86_64` 交叉构建 |
+| macOS | x86_64 (Intel) | `macos-15-intel` | 原生构建 |
 | Linux | x86_64 | `ubuntu-22.04` | glibc ≥ 2.35 |
 | Linux | arm64 | `ubuntu-22.04-arm` | glibc ≥ 2.35 |
 | Windows | x86_64 | `windows-2022` | 官方 windows.php.net NTS 构建重新打包 |

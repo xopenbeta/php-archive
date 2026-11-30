@@ -67,9 +67,6 @@ jobs:
             brew install autoconf automake libtool
           fi
 
-      - name: Prepare Rosetta (macOS x86_64)
-        if: matrix.os == 'macos' && matrix.arch == 'x86_64'
-        run: softwareupdate --install-rosetta --agree-to-license || true
 
       - name: Build static dependencies
         env:
@@ -120,9 +117,6 @@ jobs:
           sudo apt-get update -y
           sudo apt-get install -y libfcgi-bin curl
 
-      - name: Prepare Rosetta (macOS x86_64)
-        if: matrix.os == 'macos' && matrix.arch == 'x86_64'
-        run: softwareupdate --install-rosetta --agree-to-license || true
 
       - name: Build and package PHP
         env:
