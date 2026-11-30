@@ -59,7 +59,7 @@ log "php-cgi check"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/php-smoke.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 printf '<?php echo "cgi-ok";' >"$TMP/test.php"
-cgi_out="$("$PHP_CGI" -q "$TMP/test.php" 2>&1 || true)"
+cgi_out="$(REDIRECT_STATUS=1 REQUEST_METHOD=GET SCRIPT_FILENAME="$TMP/test.php" "$PHP_CGI" -q 2>&1 || true)"
 printf '%s\n' "$cgi_out" | grep -q 'cgi-ok' || die "php-cgi did not execute a script: $cgi_out"
 
 log "php-fpm check"
