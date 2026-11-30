@@ -78,7 +78,6 @@ if [ "$PLATFORM" = "macos" ]; then
     export SDKROOT
     CC="$(xcrun --find clang)"
     CXX="$(xcrun --find clang++)"
-    RUN=()
     CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     CMAKE_PLATFORM=(
@@ -94,7 +93,6 @@ else
     else
         OPENSSL_TARGET="linux-aarch64"
     fi
-    RUN=()
     CFLAGS_BASE="-O2 -fPIC"
     LDFLAGS_BASE=""
     CMAKE_PLATFORM=()
@@ -147,9 +145,9 @@ build_zlib() {
     log "build zlib ${ZLIB_VERSION}"
     (
         cd "$WORK/zlib-${ZLIB_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" --static
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        ./configure --prefix="$DEPS" --static
+        make -j"$JOBS"
+        make install
     )
     rm -f "$DEPS"/lib/libz.so* "$DEPS"/lib/libz.*dylib
     copy_license "$WORK/zlib-${ZLIB_VERSION}/LICENSE" "zlib/LICENSE"
@@ -165,14 +163,14 @@ build_openssl() {
         # The darwin64 targets already supply -arch; do not feed the global
         # CFLAGS back into Configure or it treats the arch as a target.
         unset CFLAGS CXXFLAGS LDFLAGS CPPFLAGS
-        "${RUN[@]}" perl ./Configure "$OPENSSL_TARGET" \
+        perl ./Configure "$OPENSSL_TARGET" \
             --prefix="$DEPS" \
             --libdir="$DEPS/lib" \
             --openssldir="$DEPS/ssl" \
             no-shared no-tests no-docs no-apps \
             "${OPENSSL_EXTRA[@]}"
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install_sw
+        make -j"$JOBS"
+        make install_sw
     )
     copy_license "$WORK/openssl-${OPENSSL_VERSION}/LICENSE.txt" "openssl/LICENSE.txt"
 }
@@ -201,9 +199,9 @@ build_oniguruma() {
     log "build oniguruma ${ONIGURUMA_VERSION}"
     (
         cd "$WORK/onig-${ONIGURUMA_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" --disable-shared --enable-static
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        ./configure --prefix="$DEPS" --disable-shared --enable-static
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/onig-${ONIGURUMA_VERSION}/COPYING" "oniguruma/COPYING"
 }
@@ -215,11 +213,11 @@ build_libpng() {
     log "build libpng ${LIBPNG_VERSION}"
     (
         cd "$WORK/libpng-${LIBPNG_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" \
+        ./configure --prefix="$DEPS" \
             --disable-shared --enable-static \
             --with-zlib-prefix="$DEPS"
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/libpng-${LIBPNG_VERSION}/LICENSE" "libpng/LICENSE"
 }
@@ -243,12 +241,12 @@ build_freetype() {
     log "build freetype ${FREETYPE_VERSION}"
     (
         cd "$WORK/freetype-${FREETYPE_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" \
+        ./configure --prefix="$DEPS" \
             --disable-shared --enable-static \
             --without-harfbuzz --without-brotli --without-bzip2 \
             --with-zlib="$DEPS" --with-png="$DEPS"
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/freetype-${FREETYPE_VERSION}/docs/FTL.TXT" "freetype/FTL.TXT"
     copy_license "$WORK/freetype-${FREETYPE_VERSION}/docs/GPLv2.TXT" "freetype/GPLv2.TXT"
@@ -261,9 +259,9 @@ build_libsodium() {
     log "build libsodium ${LIBSODIUM_VERSION}"
     (
         cd "$WORK/libsodium-${LIBSODIUM_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" --disable-shared --enable-static
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        ./configure --prefix="$DEPS" --disable-shared --enable-static
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/libsodium-${LIBSODIUM_VERSION}/LICENSE" "libsodium/LICENSE"
 }
@@ -275,10 +273,10 @@ build_gmp() {
     log "build gmp ${GMP_VERSION}"
     (
         cd "$WORK/gmp-${GMP_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" \
+        ./configure --prefix="$DEPS" \
             --disable-shared --enable-static --enable-cxx=no
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/gmp-${GMP_VERSION}/COPYINGv3" "gmp/COPYINGv3"
     copy_license "$WORK/gmp-${GMP_VERSION}/COPYING.LESSERv3" "gmp/COPYING.LESSERv3"
@@ -292,7 +290,7 @@ build_argon2() {
     log "build argon2 ${ARGON2_VERSION}"
     (
         cd "$src"
-        "${RUN[@]}" make -j"$JOBS" libargon2.a
+        make -j"$JOBS" libargon2.a
     )
     [ -f "$src/libargon2.a" ] || die "argon2 static library was not produced"
     cp "$src/libargon2.a" "$DEPS/lib/libargon2.a"
@@ -364,9 +362,9 @@ build_curl() {
         if [ -n "$ca_path" ]; then
             args+=("--with-ca-path=$ca_path")
         fi
-        "${RUN[@]}" ./configure "${args[@]}"
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        ./configure "${args[@]}"
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/curl-${CURL_VERSION}/COPYING" "curl/COPYING"
 }
@@ -380,13 +378,13 @@ build_icu() {
     log "build ICU ${ICU_VERSION}"
     (
         cd "$src"
-        "${RUN[@]}" ./configure --prefix="$DEPS" \
+        ./configure --prefix="$DEPS" \
             --disable-shared --enable-static \
             --with-data-packaging=static \
             --disable-samples --disable-tests --disable-extras \
             --disable-icuio --disable-layoutex
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make install
+        make -j"$JOBS"
+        make install
     )
     copy_license "$WORK/icu/LICENSE" "icu/LICENSE"
 }
@@ -398,13 +396,13 @@ build_libpq() {
     log "build libpq ${POSTGRES_VERSION}"
     (
         cd "$WORK/postgresql-${POSTGRES_VERSION}"
-        "${RUN[@]}" ./configure --prefix="$DEPS" \
+        ./configure --prefix="$DEPS" \
             --without-readline --without-zlib --without-icu \
             --with-openssl --disable-rpath
-        "${RUN[@]}" make -j"$JOBS"
-        "${RUN[@]}" make -C src/interfaces/libpq install
-        "${RUN[@]}" make -C src/include install
-        "${RUN[@]}" make -C src/bin/pg_config install
+        make -j"$JOBS"
+        make -C src/interfaces/libpq install
+        make -C src/include install
+        make -C src/bin/pg_config install
     )
     rm -f "$DEPS"/lib/libpq.so*
     copy_license "$WORK/postgresql-${POSTGRES_VERSION}/COPYRIGHT" "postgresql/COPYRIGHT"

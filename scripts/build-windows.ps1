@@ -79,7 +79,7 @@ foreach ($item in $Remove) {
 
 Log 'write php.ini'
 $Extensions = @(
-    'openssl', 'curl', 'fileinfo', 'gd', 'intl', 'mbstring', 'mysqli',
+    'openssl', 'curl', 'fileinfo', 'gd', 'gmp', 'intl', 'mbstring', 'mysqli',
     'pdo_mysql', 'pdo_pgsql', 'pdo_sqlite', 'pgsql', 'sockets', 'sodium',
     'sqlite3', 'zip', 'exif', 'ftp', 'soap', 'shmop'
 )

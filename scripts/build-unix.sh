@@ -69,13 +69,11 @@ if [ "$PLATFORM" = "macos" ]; then
     export SDKROOT
     CC="$(xcrun --find clang)"
     CXX="$(xcrun --find clang++)"
-    RUN=()
     CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-L$DEPS/lib -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LIBS_EXTRA="-lc++"
     export PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig:$DEPS/lib64/pkgconfig"
 else
-    RUN=()
     CFLAGS_BASE="-O2 -fPIC"
     LDFLAGS_BASE="-L$DEPS/lib"
     LIBS_EXTRA="-lstdc++ -lpthread -ldl -lm"
@@ -181,7 +179,7 @@ esac
 log "configure php ${PHP_VERSION} (${PLATFORM}-${ARCH})"
 (
     cd "$SRC"
-    "${RUN[@]}" ./configure "${CONFIGURE_ARGS[@]}"
+    ./configure "${CONFIGURE_ARGS[@]}"
 )
 
 # ── build ────────────────────────────────────────────────────────────────────
@@ -189,7 +187,7 @@ log "configure php ${PHP_VERSION} (${PLATFORM}-${ARCH})"
 log "build php ${PHP_VERSION}"
 (
     cd "$SRC"
-    "${RUN[@]}" make -j"$JOBS"
+    make -j"$JOBS"
 )
 
 [ ! -e "$SRC/modules/opcache.so" ] || die "opcache was built as a shared extension"
