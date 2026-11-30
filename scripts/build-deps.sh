@@ -399,6 +399,13 @@ build_libpq() {
         ./configure --prefix="$DEPS" \
             --without-readline --without-zlib --without-icu \
             --with-openssl --disable-rpath
+        # The libpq "must not call exit()" check matches pthread_exit from the
+        # statically linked OpenSSL and aborts the build. We only ship libpq.a,
+        # so drop the shared-library check.
+        if [ -f src/interfaces/libpq/Makefile ]; then
+            sed -i.bak 's/^all: all-lib libpq-refs-stamp$/all: all-lib/' \
+                src/interfaces/libpq/Makefile
+        fi
         make -j"$JOBS"
         make -C src/interfaces/libpq install
         make -C src/include install
