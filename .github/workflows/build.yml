@@ -14,10 +14,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: php-archive-${{ github.ref }}
-  cancel-in-progress: false
-
 env:
   MACOS_DEPLOYMENT_TARGET: '12.0'
 
