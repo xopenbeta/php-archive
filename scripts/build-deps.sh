@@ -153,6 +153,35 @@ build_zlib() {
     copy_license "$WORK/zlib-${ZLIB_VERSION}/LICENSE" "zlib/LICENSE"
 }
 
+build_sqlite3() {
+    fetch "https://www.sqlite.org/2026/sqlite-amalgamation-${SQLITE_VERSION}.zip" \
+        "sqlite-amalgamation-${SQLITE_VERSION}.zip"
+    if [ ! -d "$WORK/sqlite-amalgamation-${SQLITE_VERSION}" ]; then
+        log "extract sqlite-amalgamation-${SQLITE_VERSION}.zip"
+        unzip -q "$WORK/sqlite-amalgamation-${SQLITE_VERSION}.zip" -d "$WORK"
+    fi
+    local src="$WORK/sqlite-amalgamation-${SQLITE_VERSION}"
+    log "build SQLite ${SQLITE_VERSION}"
+    "${CC:-cc}" $CFLAGS_BASE -I"$src" -c "$src/sqlite3.c" -o "$WORK/sqlite3.o"
+    ar rcs "$DEPS/lib/libsqlite3.a" "$WORK/sqlite3.o"
+    cp "$src/sqlite3.h" "$src/sqlite3ext.h" "$DEPS/include/"
+    cat >"$DEPS/lib/pkgconfig/sqlite3.pc" <<EOF
+prefix=${DEPS}
+exec_prefix=\${prefix}
+libdir=\${exec_prefix}/lib
+includedir=\${prefix}/include
+
+Name: SQLite
+Description: SQLite embedded database
+Version: 3.54.1
+Libs: -L\${libdir} -lsqlite3
+Libs.private: -lm -lpthread -ldl
+Cflags: -I\${includedir}
+EOF
+    printf 'SQLite is in the public domain. See https://www.sqlite.org/copyright.html\n' \
+        >"$DEPS/licenses/sqlite3.txt"
+}
+
 build_openssl() {
     fetch "$(gh "openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz")" \
         "openssl-${OPENSSL_VERSION}.tar.gz"
@@ -420,6 +449,7 @@ build_libpq() {
 # ── main ──────────────────────────────────────────────────────────────────────
 
 build_zlib
+build_sqlite3
 build_openssl
 build_libxml2
 build_oniguruma
@@ -439,7 +469,7 @@ find "$DEPS/lib" -maxdepth 2 \( -name '*.so' -o -name '*.so.*' -o -name '*.dylib
 
 log "check static libraries"
 for lib in \
-    libssl.a libcrypto.a libz.a libxml2.a libonig.a libcurl.a libzip.a \
+    libssl.a libcrypto.a libz.a libsqlite3.a libxml2.a libonig.a libcurl.a libzip.a \
     libsodium.a libgmp.a libicuuc.a libicui18n.a libicudata.a libargon2.a \
     libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon.a libpgport.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"

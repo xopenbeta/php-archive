@@ -94,7 +94,7 @@ export PATH="$DEPS/bin:$PATH"
 
 [ -f "$DEPS/.complete" ] || die "dependency prefix $DEPS is incomplete; run scripts/build-deps.sh first"
 for lib in \
-    libssl.a libcrypto.a libz.a libxml2.a libonig.a libcurl.a libzip.a \
+    libssl.a libcrypto.a libz.a libsqlite3.a libxml2.a libonig.a libcurl.a libzip.a \
     libsodium.a libgmp.a libicuuc.a libicui18n.a libicudata.a libargon2.a \
     libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon.a libpgport.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"
