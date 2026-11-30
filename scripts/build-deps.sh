@@ -79,7 +79,7 @@ if [ "$PLATFORM" = "macos" ]; then
     CC="$(xcrun --find clang)"
     CXX="$(xcrun --find clang++)"
     CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
-    LDFLAGS_BASE="-arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
+    LDFLAGS_BASE="-L$DEPS/lib -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     CMAKE_PLATFORM=(
         "-DCMAKE_OSX_ARCHITECTURES=$ARCH"
         "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOS_DEPLOYMENT_TARGET"
@@ -94,7 +94,7 @@ else
         OPENSSL_TARGET="linux-aarch64"
     fi
     CFLAGS_BASE="-O2 -fPIC"
-    LDFLAGS_BASE=""
+    LDFLAGS_BASE="-L$DEPS/lib"
     CMAKE_PLATFORM=()
     OPENSSL_EXTRA=("-fPIC")
     CC="${CC:-cc}"
