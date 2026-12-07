@@ -1,0 +1,42 @@
+name: debug-argon2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  t:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Fetch deps artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16041610400/zip > art.zip
+          unzip -q art.zip
+          tar xzf deps-linux-x86_64.tar.gz
+      - name: Argon2 test
+        run: |
+          cat > t.c <<'EOF'
+          #include <stdio.h>
+          #include <string.h>
+          #include <argon2.h>
+          int main(void) {
+            unsigned char hash[32];
+            const char *pwd = "php-archive";
+            const char *salt = "0123456789abcdef";
+            int rc = argon2id_hash_raw(2, 1<<16, 1, pwd, strlen(pwd), salt, 16, hash, 32);
+            printf("hash rc=%d err=%s\n", rc, argon2_error_message(rc));
+            char enc[256];
+            rc = argon2id_hash_encoded(2, 1<<16, 1, pwd, strlen(pwd), salt, 16, 32, enc, sizeof(enc));
+            printf("enc rc=%d %s\n", rc, enc);
+            rc = argon2id_verify(enc, pwd, strlen(pwd));
+            printf("verify rc=%d\n", rc);
+            return rc == ARGON2_OK ? 0 : 1;
+          }
+          EOF
+          cc t.c -I.deps/include -L.deps/lib -largon2 -o t
+          ./t; echo exit=$?
