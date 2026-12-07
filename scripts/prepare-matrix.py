@@ -60,16 +60,31 @@ def main() -> int:
         for platform in platforms
     ]
 
+    versions_json = [
+        {"version": version["version"], "sha256": version["sha256"]}
+        for version in versions
+    ]
+
     output = os.environ.get("GITHUB_OUTPUT")
     if not output:
-        print(json.dumps({"unix": unix_matrix, "windows": windows_matrix, "deps": deps_matrix}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "unix": unix_matrix,
+                    "windows": windows_matrix,
+                    "deps": deps_matrix,
+                    "versions": versions_json,
+                },
+                indent=2,
+            )
+        )
         return 0
 
     with open(output, "a", encoding="utf-8") as handle:
         handle.write(f"unix_matrix={json.dumps(unix_matrix)}\n")
         handle.write(f"windows_matrix={json.dumps(windows_matrix)}\n")
         handle.write(f"deps_matrix={json.dumps(deps_matrix)}\n")
-        handle.write(f"versions={json.dumps([v['version'] for v in versions])}\n")
+        handle.write(f"versions_json={json.dumps(versions_json)}\n")
 
     return 0
 
