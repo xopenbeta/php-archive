@@ -442,6 +442,26 @@ build_libpq() {
         cp src/common/libpgcommon.a "$DEPS/lib/"
         cp src/port/libpgport.a "$DEPS/lib/"
     )
+    # libpq, libpgcommon and libpgport reference each other. Merge them into
+    # a single archive so a plain "-lpq" resolves the circular references.
+    if [ "$PLATFORM" = "macos" ]; then
+        libtool -static -o "$DEPS/lib/libpq-merged.a" \
+            "$DEPS/lib/libpq.a" "$DEPS/lib/libpgcommon.a" "$DEPS/lib/libpgport.a"
+        mv "$DEPS/lib/libpq-merged.a" "$DEPS/lib/libpq.a"
+    else
+        (
+            cd "$DEPS/lib"
+            ar -M <<'AREOF'
+CREATE libpq-merged.a
+ADDLIB libpq.a
+ADDLIB libpgcommon.a
+ADDLIB libpgport.a
+SAVE
+END
+AREOF
+            mv libpq-merged.a libpq.a
+        )
+    fi
     rm -f "$DEPS"/lib/libpq.so*
     copy_license "$WORK/postgresql-${POSTGRES_VERSION}/COPYRIGHT" "postgresql/COPYRIGHT"
 }
