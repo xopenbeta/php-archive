@@ -303,8 +303,8 @@ build_libsodium() {
     done
     (
         cd "$WORK/libsodium-${LIBSODIUM_VERSION}"
-        CPPFLAGS="$CPPFLAGS $argon2_flags" \
-            ./configure --prefix="$DEPS" --disable-shared --enable-static
+        export CPPFLAGS="$CPPFLAGS $argon2_flags"
+        ./configure --prefix="$DEPS" --disable-shared --enable-static
         make -j"$JOBS"
         make install
     )
@@ -337,12 +337,27 @@ build_argon2() {
     untar "argon2-${ARGON2_VERSION}.tar.gz" "phc-winner-argon2-${ARGON2_VERSION}"
     local src="$WORK/phc-winner-argon2-${ARGON2_VERSION}"
     log "build argon2 ${ARGON2_VERSION}"
+    # libsodium also exports blake2b_* symbols. libargon2's internal blake2b
+    # state layout differs, so prefix its copy to avoid the linker binding
+    # argon2's calls to libsodium's implementation (stack corruption).
+    local blake_renames=(
+        blake2b blake2b_init blake2b_init_key blake2b_init_param
+        blake2b_update blake2b_final blake2b_long
+    )
+    local blake_flags="" symbol
+    for symbol in "${blake_renames[@]}"; do
+        blake_flags="$blake_flags -D${symbol}=php_argon2_${symbol}"
+    done
     (
         cd "$src"
-        CFLAGS="$CFLAGS_BASE" make -j"$JOBS" libargon2.a
+        CFLAGS="$CFLAGS_BASE $blake_flags" make -j"$JOBS" libargon2.a
     )
     [ -f "$src/libargon2.a" ] || die "argon2 static library was not produced"
     cp "$src/libargon2.a" "$DEPS/lib/libargon2.a"
+    if command -v nm >/dev/null 2>&1; then
+        nm "$DEPS/lib/libargon2.a" | grep -q 'php_argon2_blake2b_init' \
+            || die "argon2 blake2b symbol rename failed"
+    fi
     mkdir -p "$DEPS/include"
     cp "$src/include/argon2.h" "$DEPS/include/argon2.h"
     cat >"$DEPS/lib/pkgconfig/libargon2.pc" <<EOF
