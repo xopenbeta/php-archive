@@ -317,14 +317,36 @@ build_argon2() {
     untar "argon2-${ARGON2_VERSION}.tar.gz" "phc-winner-argon2-${ARGON2_VERSION}"
     local src="$WORK/phc-winner-argon2-${ARGON2_VERSION}"
     log "build argon2 ${ARGON2_VERSION}"
+    # libsodium embeds its own Argon2, so the public libargon2 entry points
+    # collide when both extensions are linked into php. Prefix the colliding
+    # symbols and reflect the rename in the installed header.
+    local renames=(
+        argon2_ctx argon2_hash argon2_verify
+        argon2i_hash_encoded argon2i_hash_raw argon2i_verify
+        argon2id_hash_encoded argon2id_hash_raw argon2id_verify
+    )
+    local rename_flags="" symbol
+    for symbol in "${renames[@]}"; do
+        rename_flags="$rename_flags -D${symbol}=php_${symbol}"
+    done
     (
         cd "$src"
-        make -j"$JOBS" libargon2.a
+        make -j"$JOBS" CFLAGS="$CFLAGS_BASE $rename_flags" libargon2.a
     )
     [ -f "$src/libargon2.a" ] || die "argon2 static library was not produced"
     cp "$src/libargon2.a" "$DEPS/lib/libargon2.a"
+    if command -v nm >/dev/null 2>&1; then
+        nm "$DEPS/lib/libargon2.a" | grep -q 'php_argon2id_hash_raw' \
+            || die "argon2 symbol rename failed"
+    fi
     mkdir -p "$DEPS/include"
-    cp "$src/include/argon2.h" "$DEPS/include/argon2.h"
+    {
+        echo "/* php-archive: avoid clashing with libsodium's embedded Argon2. */"
+        for symbol in "${renames[@]}"; do
+            echo "#define ${symbol} php_${symbol}"
+        done
+        cat "$src/include/argon2.h"
+    } >"$DEPS/include/argon2.h"
     cat >"$DEPS/lib/pkgconfig/libargon2.pc" <<EOF
 prefix=${DEPS}
 exec_prefix=\${prefix}
