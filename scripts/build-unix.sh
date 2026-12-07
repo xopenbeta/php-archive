@@ -99,6 +99,9 @@ for lib in \
     libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon_shlib.a libpgport_shlib.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"
 done
+if [ "$PLATFORM" = "macos" ]; then
+    [ -f "$DEPS/lib/libiconv.a" ] || die "missing static library: libiconv.a"
+fi
 
 # ── source ────────────────────────────────────────────────────────────────────
 
@@ -170,6 +173,10 @@ CONFIGURE_ARGS=(
     --without-readline
     --without-pear
 )
+
+if [ "$PLATFORM" = "macos" ]; then
+    CONFIGURE_ARGS+=(--with-iconv="$DEPS")
+fi
 
 case "$PHP_VERSION" in
     8.2.*) CONFIGURE_ARGS+=(--enable-phpdbg) ;;
