@@ -3,7 +3,7 @@
     {
       "os": "macos",
       "arch": "arm64",
-      "runner": "macos-15"
+      "runner": "macos-14"
     },
     {
       "os": "macos",
