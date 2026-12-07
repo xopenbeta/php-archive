@@ -14,17 +14,13 @@ on:
 permissions:
   contents: read
 
-env:
-  MACOS_DEPLOYMENT_TARGET: '12.0'
-
 jobs:
   prepare:
     name: Prepare matrix
     runs-on: ubuntu-latest
     outputs:
-      unix_matrix: ${{ steps.matrix.outputs.unix_matrix }}
+      versions_json: ${{ steps.matrix.outputs.versions_json }}
       windows_matrix: ${{ steps.matrix.outputs.windows_matrix }}
-      deps_matrix: ${{ steps.matrix.outputs.deps_matrix }}
     steps:
       - uses: actions/checkout@v4
       - id: matrix
@@ -32,109 +28,48 @@ jobs:
           VERSIONS_FILTER: ${{ github.event.inputs.versions }}
         run: python3 scripts/prepare-matrix.py
 
-  deps:
-    name: deps (${{ matrix.os }}-${{ matrix.arch }})
+  macos_arm64:
+    name: macOS arm64
     needs: prepare
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.deps_matrix) }}
+    uses: ./.github/workflows/build-platform.yml
+    with:
+      os: macos
+      arch: arm64
+      runner: macos-14
+      versions: ${{ needs.prepare.outputs.versions_json }}
 
-    steps:
-      - uses: actions/checkout@v4
+  macos_x86_64:
+    name: macOS x86_64
+    needs: prepare
+    uses: ./.github/workflows/build-platform.yml
+    with:
+      os: macos
+      arch: x86_64
+      runner: macos-15-intel
+      versions: ${{ needs.prepare.outputs.versions_json }}
 
-      - name: Install build tools (Linux)
-        if: matrix.os == 'linux'
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y \
-            build-essential autoconf automake libtool pkg-config cmake \
-            bzip2 xz-utils
+  linux_x86_64:
+    name: Linux x86_64
+    needs: prepare
+    uses: ./.github/workflows/build-platform.yml
+    with:
+      os: linux
+      arch: x86_64
+      runner: ubuntu-22.04
+      versions: ${{ needs.prepare.outputs.versions_json }}
 
-      - name: Install build tools (macOS)
-        if: matrix.os == 'macos'
-        run: |
-          if ! command -v cmake >/dev/null 2>&1; then
-            brew install cmake
-          fi
-          if ! command -v autoconf >/dev/null 2>&1; then
-            brew install autoconf automake libtool
-          fi
+  linux_arm64:
+    name: Linux arm64
+    needs: prepare
+    uses: ./.github/workflows/build-platform.yml
+    with:
+      os: linux
+      arch: arm64
+      runner: ubuntu-22.04-arm
+      versions: ${{ needs.prepare.outputs.versions_json }}
 
-
-      - name: Build static dependencies
-        env:
-          PLATFORM: ${{ matrix.os }}
-          ARCH: ${{ matrix.arch }}
-        run: |
-          chmod +x scripts/build-deps.sh
-          ./scripts/build-deps.sh
-
-      - name: Package dependency prefix
-        run: tar -czf "deps-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" .deps
-
-      - name: Upload dependency prefix
-        uses: actions/upload-artifact@v4
-        with:
-          name: deps-${{ matrix.os }}-${{ matrix.arch }}
-          path: deps-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
-          retention-days: 2
-          if-no-files-found: error
-
-  build-unix:
-    name: PHP ${{ matrix.version }} (${{ matrix.os }}-${{ matrix.arch }})
-    needs: [prepare, deps]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.unix_matrix) }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download dependency prefix
-        uses: actions/download-artifact@v4
-        with:
-          name: deps-${{ matrix.os }}-${{ matrix.arch }}
-          path: .deps-download
-
-      - name: Extract dependency prefix
-        run: |
-          tar -xzf ".deps-download/deps-${{ matrix.os }}-${{ matrix.arch }}.tar.gz"
-          test -f .deps/.complete
-
-      - name: Install test tools (Linux)
-        if: matrix.os == 'linux'
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y libfcgi-bin curl
-
-
-      - name: Build and package PHP
-        env:
-          PHP_SHA256: ${{ matrix.sha256 }}
-          DEPS: ${{ github.workspace }}/.deps
-        run: |
-          chmod +x scripts/build-unix.sh scripts/smoke-test.sh
-          ./scripts/build-unix.sh \
-            "${{ matrix.os }}" "${{ matrix.arch }}" "${{ matrix.version }}"
-
-      - name: Upload package
-        uses: actions/upload-artifact@v4
-        with:
-          name: php-${{ matrix.version }}-${{ matrix.os }}-${{ matrix.arch }}
-          path: |
-            php-${{ matrix.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
-            php-${{ matrix.version }}-${{ matrix.os }}-${{ matrix.arch }}.tar.gz.sha256
-          retention-days: 7
-          if-no-files-found: error
-
-  build-windows:
-    name: PHP ${{ matrix.version }} (windows-x86_64)
+  build_windows:
+    name: Windows x86_64
     needs: prepare
     runs-on: windows-2022
     timeout-minutes: 45
@@ -165,7 +100,12 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build-unix, build-windows]
+    needs:
+      - macos_arm64
+      - macos_x86_64
+      - linux_x86_64
+      - linux_arm64
+      - build_windows
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
