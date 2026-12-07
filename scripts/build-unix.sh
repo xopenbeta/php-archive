@@ -69,12 +69,12 @@ if [ "$PLATFORM" = "macos" ]; then
     export SDKROOT
     CC="$(xcrun --find clang)"
     CXX="$(xcrun --find clang++)"
-    CFLAGS_BASE="-O2 -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
+    CFLAGS_BASE="-O2 -g -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-L$DEPS/lib -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LIBS_EXTRA="-lc++ -lssl -lcrypto -lz"
     export PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig:$DEPS/lib64/pkgconfig"
 else
-    CFLAGS_BASE="-O2 -fPIC"
+    CFLAGS_BASE="-O2 -g -fPIC"
     LDFLAGS_BASE="-L$DEPS/lib"
     LIBS_EXTRA="-lssl -lcrypto -lz -lm -lpthread -ldl -lstdc++"
     CC="${CC:-cc}"
@@ -363,6 +363,15 @@ log "verify ${INSTALL_DIR}"
 TMP_VERIFY="$(mktemp -d "${TMPDIR:-/tmp}/php-verify.XXXXXX")"
 trap 'rm -rf "$TMP_VERIFY"' EXIT
 tar -xzf "$PKG" -C "$TMP_VERIFY"
+
+if [ "$PLATFORM" = "linux" ] && command -v gdb >/dev/null 2>&1; then
+    log "debug: backtrace for php-smoke.php"
+    gdb -q -batch -ex run -ex "bt 25" --args \
+        "$TMP_VERIFY/$INSTALL_DIR/bin/php" \
+        -c "$TMP_VERIFY/$INSTALL_DIR/etc/php.ini" \
+        "$ROOT/scripts/php-smoke.php" 2>&1 | tail -80 || true
+fi
+
 EXPECTED_VERSION="$PHP_VERSION" "$ROOT/scripts/smoke-test.sh" "$TMP_VERIFY/$INSTALL_DIR"
 
 log "done: $PKG"
