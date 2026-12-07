@@ -71,7 +71,7 @@ if [ "$PLATFORM" = "macos" ]; then
     CXX="$(xcrun --find clang++)"
     CFLAGS_BASE="-O2 -g -fPIC -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
     LDFLAGS_BASE="-L$DEPS/lib -arch $ARCH -mmacosx-version-min=$MACOS_DEPLOYMENT_TARGET -isysroot $SDKROOT"
-    LIBS_EXTRA="-lc++ -lssl -lcrypto -lz"
+    LIBS_EXTRA="-lc++ -lssl -lcrypto -lz -framework CoreFoundation -framework CoreServices -framework SystemConfiguration"
     export PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig:$DEPS/lib64/pkgconfig"
 else
     CFLAGS_BASE="-O2 -g -fPIC"
