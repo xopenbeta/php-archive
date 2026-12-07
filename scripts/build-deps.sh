@@ -351,7 +351,7 @@ build_argon2() {
     done
     (
         cd "$src"
-        CFLAGS="$CFLAGS_BASE $blake_flags" make -j"$JOBS" libargon2.a
+        CFLAGS="$CFLAGS_BASE $blake_flags" make -j"$JOBS" OPTTARGET=none libargon2.a
     )
     [ -f "$src/libargon2.a" ] || die "argon2 static library was not produced"
     cp "$src/libargon2.a" "$DEPS/lib/libargon2.a"
