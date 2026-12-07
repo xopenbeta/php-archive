@@ -460,6 +460,20 @@ build_icu() {
     copy_license "$WORK/icu/LICENSE" "icu/LICENSE"
 }
 
+build_libiconv() {
+    fetch "https://ftp.gnu.org/pub/gnu/libiconv/libiconv-${LIBICONV_VERSION}.tar.gz" \
+        "libiconv-${LIBICONV_VERSION}.tar.gz"
+    untar "libiconv-${LIBICONV_VERSION}.tar.gz" "libiconv-${LIBICONV_VERSION}"
+    log "build libiconv ${LIBICONV_VERSION}"
+    (
+        cd "$WORK/libiconv-${LIBICONV_VERSION}"
+        ./configure --prefix="$DEPS" --disable-shared --enable-static
+        make -j"$JOBS"
+        make install
+    )
+    copy_license "$WORK/libiconv-${LIBICONV_VERSION}/COPYING" "libiconv/COPYING"
+}
+
 build_libpq() {
     fetch "https://ftp.postgresql.org/pub/source/v${POSTGRES_VERSION}/postgresql-${POSTGRES_VERSION}.tar.bz2" \
         "postgresql-${POSTGRES_VERSION}.tar.bz2"
@@ -529,6 +543,10 @@ build_curl
 build_icu
 build_libpq
 
+if [ "$PLATFORM" = "macos" ]; then
+    build_libiconv
+fi
+
 log "remove shared libraries"
 find "$DEPS/lib" -maxdepth 2 \( -name '*.so' -o -name '*.so.*' -o -name '*.dylib' \) -delete
 
@@ -539,6 +557,9 @@ for lib in \
     libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon_shlib.a libpgport_shlib.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"
 done
+if [ "$PLATFORM" = "macos" ]; then
+    [ -f "$DEPS/lib/libiconv.a" ] || die "missing static library: libiconv.a"
+fi
 
 {
     echo "platform=$PLATFORM"
