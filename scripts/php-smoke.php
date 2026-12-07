@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+fwrite(STDERR, "php-smoke start\n");
+flush();
+
 $failures = [];
 
 function check(string $name, bool $ok): void
 {
     global $failures;
+    fwrite(STDERR, "  check: {$name}\n");
+    flush();
     if (!$ok) {
         $failures[] = $name;
     }
