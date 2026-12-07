@@ -323,8 +323,13 @@ build_gmp() {
     log "build gmp ${GMP_VERSION}"
     (
         cd "$WORK/gmp-${GMP_VERSION}"
-        ./configure --prefix="$DEPS" \
-            --disable-shared --enable-static --enable-cxx=no
+        local gmp_args=(--prefix="$DEPS" --disable-shared --enable-static --enable-cxx=no)
+        # GMP's hand-written x86_64 assembly is not PIC on macOS and newer
+        # linkers reject the text relocations when linking a PIE executable.
+        if [ "$PLATFORM" = "macos" ]; then
+            gmp_args+=(--disable-assembly)
+        fi
+        ./configure "${gmp_args[@]}"
         make -j"$JOBS"
         make install
     )
