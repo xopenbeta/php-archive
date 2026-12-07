@@ -208,6 +208,13 @@ build_libxml2() {
     fetch "$(gh "GNOME/libxml2/archive/refs/tags/v${LIBXML2_VERSION}.tar.gz")" \
         "libxml2-${LIBXML2_VERSION}.tar.gz"
     untar "libxml2-${LIBXML2_VERSION}.tar.gz" "libxml2-${LIBXML2_VERSION}"
+    local iconv_cmake=()
+    if [ "$PLATFORM" = "macos" ]; then
+        iconv_cmake=(
+            "-DIconv_INCLUDE_DIR=$DEPS/include"
+            "-DIconv_LIBRARY=$DEPS/lib/libiconv.a"
+        )
+    fi
     cmake_build "$WORK/libxml2-${LIBXML2_VERSION}" "$WORK/build-libxml2" \
         -DBUILD_SHARED_LIBS=OFF \
         -DLIBXML2_WITH_PYTHON=OFF \
@@ -217,7 +224,8 @@ build_libxml2() {
         -DLIBXML2_WITH_HTTP=OFF \
         -DLIBXML2_WITH_FTP=OFF \
         -DZLIB_LIBRARY="$DEPS/lib/libz.a" \
-        -DZLIB_INCLUDE_DIR="$DEPS/include"
+        -DZLIB_INCLUDE_DIR="$DEPS/include" \
+        "${iconv_cmake[@]+"${iconv_cmake[@]}"}"
     copy_license "$WORK/libxml2-${LIBXML2_VERSION}/Copyright" "libxml2/Copyright"
 }
 
@@ -530,6 +538,9 @@ AREOF
 build_zlib
 build_sqlite3
 build_openssl
+if [ "$PLATFORM" = "macos" ]; then
+    build_libiconv
+fi
 build_libxml2
 build_oniguruma
 build_libpng
@@ -542,10 +553,6 @@ build_libzip
 build_curl
 build_icu
 build_libpq
-
-if [ "$PLATFORM" = "macos" ]; then
-    build_libiconv
-fi
 
 log "remove shared libraries"
 find "$DEPS/lib" -maxdepth 2 \( -name '*.so' -o -name '*.so.*' -o -name '*.dylib' \) -delete
