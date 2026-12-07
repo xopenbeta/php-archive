@@ -56,7 +56,7 @@ php-8.6.0-windows-x86_64.zip
 
 | 平台 | 架构 | Runner | 说明 |
 |------|------|--------|------|
-| macOS | arm64 (Apple Silicon) | `macos-15` | 最低 macOS 12.0 |
+| macOS | arm64 (Apple Silicon) | `macos-14` | 最低 macOS 12.0；arm64 runner 容量紧张时会排队 |
 | macOS | x86_64 (Intel) | `macos-15-intel` | 原生构建 |
 | Linux | x86_64 | `ubuntu-22.04` | glibc ≥ 2.35 |
 | Linux | arm64 | `ubuntu-22.04-arm` | glibc ≥ 2.35 |
