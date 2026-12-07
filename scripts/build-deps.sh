@@ -309,7 +309,8 @@ build_libsodium() {
         make install
     )
     if command -v nm >/dev/null 2>&1; then
-        nm "$DEPS/lib/libsodium.a" | grep -q 'sodium_argon2id_hash_raw' \
+        nm "$DEPS/lib/libsodium.a" >"$WORK/nm-libsodium.txt" 2>/dev/null || true
+        grep -q 'sodium_argon2id_hash_raw' "$WORK/nm-libsodium.txt" \
             || die "libsodium argon2 symbol rename failed"
     fi
     copy_license "$WORK/libsodium-${LIBSODIUM_VERSION}/LICENSE" "libsodium/LICENSE"
@@ -355,7 +356,8 @@ build_argon2() {
     [ -f "$src/libargon2.a" ] || die "argon2 static library was not produced"
     cp "$src/libargon2.a" "$DEPS/lib/libargon2.a"
     if command -v nm >/dev/null 2>&1; then
-        nm "$DEPS/lib/libargon2.a" | grep -q 'php_argon2_blake2b_init' \
+        nm "$DEPS/lib/libargon2.a" >"$WORK/nm-argon2.txt" 2>/dev/null || true
+        grep -q 'php_argon2_blake2b_init' "$WORK/nm-argon2.txt" \
             || die "argon2 blake2b symbol rename failed"
     fi
     mkdir -p "$DEPS/include"
