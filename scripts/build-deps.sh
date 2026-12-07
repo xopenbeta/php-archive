@@ -439,14 +439,17 @@ build_libpq() {
         make -C src/interfaces/libpq install
         make -C src/include install
         make -C src/bin/pg_config install
-        cp src/common/libpgcommon.a "$DEPS/lib/"
-        cp src/port/libpgport.a "$DEPS/lib/"
+        # Static libpq calls the *public* encoding helpers, which only the
+        # _shlib variants provide; the plain .a variants compile them with
+        # -DUSE_PRIVATE_ENCODING_FUNCS.
+        cp src/common/libpgcommon_shlib.a "$DEPS/lib/"
+        cp src/port/libpgport_shlib.a "$DEPS/lib/"
     )
     # libpq, libpgcommon and libpgport reference each other. Merge them into
     # a single archive so a plain "-lpq" resolves the circular references.
     if [ "$PLATFORM" = "macos" ]; then
         libtool -static -o "$DEPS/lib/libpq-merged.a" \
-            "$DEPS/lib/libpq.a" "$DEPS/lib/libpgcommon.a" "$DEPS/lib/libpgport.a"
+            "$DEPS/lib/libpq.a" "$DEPS/lib/libpgcommon_shlib.a" "$DEPS/lib/libpgport_shlib.a"
         mv "$DEPS/lib/libpq-merged.a" "$DEPS/lib/libpq.a"
     else
         (
@@ -454,8 +457,8 @@ build_libpq() {
             ar -M <<'AREOF'
 CREATE libpq-merged.a
 ADDLIB libpq.a
-ADDLIB libpgcommon.a
-ADDLIB libpgport.a
+ADDLIB libpgcommon_shlib.a
+ADDLIB libpgport_shlib.a
 SAVE
 END
 AREOF
@@ -491,7 +494,7 @@ log "check static libraries"
 for lib in \
     libssl.a libcrypto.a libz.a libsqlite3.a libxml2.a libonig.a libcurl.a libzip.a \
     libsodium.a libgmp.a libicuuc.a libicui18n.a libicudata.a libargon2.a \
-    libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon.a libpgport.a; do
+    libpng16.a libjpeg.a libfreetype.a libpq.a libpgcommon_shlib.a libpgport_shlib.a; do
     [ -f "$DEPS/lib/$lib" ] || die "missing static library: $lib"
 done
 
