@@ -331,7 +331,9 @@ build_argon2() {
     done
     (
         cd "$src"
-        make -j"$JOBS" CFLAGS="$CFLAGS_BASE $rename_flags" libargon2.a
+        # Pass the flags through the environment: argon2's Makefile appends
+        # -Iinclude/-Isrc with "+=", which a command-line CFLAGS would drop.
+        CFLAGS="$CFLAGS_BASE $rename_flags" make -j"$JOBS" libargon2.a
     )
     [ -f "$src/libargon2.a" ] || die "argon2 static library was not produced"
     cp "$src/libargon2.a" "$DEPS/lib/libargon2.a"
