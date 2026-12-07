@@ -177,10 +177,11 @@ case "$PHP_VERSION" in
 esac
 
 log "configure php ${PHP_VERSION} (${PLATFORM}-${ARCH})"
-(
-    cd "$SRC"
-    ./configure "${CONFIGURE_ARGS[@]}"
-)
+if ! ( cd "$SRC" && ./configure "${CONFIGURE_ARGS[@]}" ); then
+    printf '\n==> configure failed; tail of config.log:\n' >&2
+    tail -n 200 "$SRC/config.log" >&2 || true
+    exit 1
+fi
 
 # ── build ────────────────────────────────────────────────────────────────────
 
