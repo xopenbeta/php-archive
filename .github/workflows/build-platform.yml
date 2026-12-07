@@ -104,7 +104,7 @@ jobs:
         if: inputs.os == 'linux'
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y libfcgi-bin curl
+          sudo apt-get install -y libfcgi-bin curl gdb
 
       - name: Build and package PHP
         env:
