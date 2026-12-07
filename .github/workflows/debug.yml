@@ -1,0 +1,46 @@
+name: debug-libpq
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  link:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Fetch deps artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16035385389/zip > art.zip
+          unzip -q art.zip
+          tar xzf deps-linux-x86_64.tar.gz
+      - name: Link test
+        run: |
+          cat > t.c <<'EOF'
+          extern char *PQencryptPasswordConn(void);
+          int main(void) { (void)PQencryptPasswordConn; return 0; }
+          EOF
+          set -x
+          cc t.c -L.deps/lib -lpq -lpgcommon -lpgport -lssl -lcrypto -lz -lm -lpthread -ldl -lstdc++ -o t
+          ./t && echo LINK_OK
+      - name: PHP configure check
+        run: |
+          curl -fsSL -o php.tar.gz https://www.php.net/distributions/php-8.6.0.tar.gz
+          tar xzf php.tar.gz
+          cd php-8.6.0
+          export CC=cc CXX=c++
+          export CFLAGS="-O2 -fPIC"
+          export CXXFLAGS="-O2 -fPIC"
+          export LDFLAGS="-L$PWD/../.deps/lib"
+          export CPPFLAGS="-I$PWD/../.deps/include"
+          export PKG_CONFIG_LIBDIR="$PWD/../.deps/lib/pkgconfig"
+          export PKG_CONFIG_PATH="$PKG_CONFIG_LIBDIR"
+          export PKG_CONFIG="pkg-config --static"
+          export LIBS="-lstdc++ -lpthread -ldl -lm -lpgcommon -lpgport -lssl -lcrypto -lz"
+          ./configure --disable-all --enable-cli --with-pgsql="$PWD/../.deps" --with-pdo-pgsql="$PWD/../.deps" > config.out 2>&1 || true
+          tail -30 config.out
+          grep -n -A25 -B5 'PQencryptPasswordConn' config.log | tail -80
