@@ -1,0 +1,116 @@
+name: Build macOS arm64
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to upload to'
+        required: false
+        default: 'v202612081155'
+  schedule:
+    # Retry every 6 hours until a hosted arm64 runner is available.
+    - cron: '0 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-arm64-release
+  cancel-in-progress: false
+
+env:
+  MACOS_DEPLOYMENT_TARGET: '12.0'
+  DEFAULT_RELEASE_TAG: 'v202612081155'
+
+jobs:
+  check:
+    name: Check arm64 assets
+    runs-on: ubuntu-latest
+    outputs:
+      missing: ${{ steps.check.outputs.missing }}
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.release_tag || 'v202612081155' }}
+        run: |
+          missing=0
+          assets="$(gh release view "$TAG" --json assets --jq '.assets[].name' -R "$GITHUB_REPOSITORY" || true)"
+          for version in 8.2.36 8.3.37 8.4.28 8.5.13 8.6.0; do
+            if ! printf '%s\n' "$assets" | grep -qx "php-${version}-macos-arm64.tar.gz"; then
+              missing=1
+            fi
+          done
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+          echo "missing=$missing tag=$TAG"
+
+  build:
+    name: Build arm64 packages
+    needs: check
+    if: needs.check.outputs.missing == '1'
+    runs-on: macos-15-arm64
+    timeout-minutes: 240
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          if ! command -v cmake >/dev/null 2>&1; then
+            brew install cmake
+          fi
+          if ! command -v autoconf >/dev/null 2>&1; then
+            brew install autoconf automake libtool
+          fi
+
+      - name: Restore dependency prefix
+        id: deps-cache
+        uses: actions/cache@v4
+        with:
+          path: .deps
+          key: deps-macos-arm64-${{ hashFiles('scripts/build-deps.sh', 'scripts/deps.env') }}
+
+      - name: Build static dependencies
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        env:
+          PLATFORM: macos
+          ARCH: arm64
+        run: ./scripts/build-deps.sh
+
+      - name: Build PHP versions
+        env:
+          DEPS: ${{ github.workspace }}/.deps
+        run: |
+          while read -r version sha256; do
+            echo "==> building PHP ${version} for macOS arm64"
+            PHP_SHA256="$sha256" DEPS="$DEPS" \
+              ./scripts/build-unix.sh macos arm64 "$version"
+          done < <(python3 -c "import json; [print(v['version'], v['sha256']) for v in json.load(open('versions.json'))['versions']]")
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: php-macos-arm64
+          path: |
+            php-8.*-macos-arm64.tar.gz
+            php-8.*-macos-arm64.tar.gz.sha256
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload assets to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(php-8.*-macos-arm64.tar.gz php-8.*-macos-arm64.tar.gz.sha256)
+          gh release upload "$TAG" "${files[@]}" --clobber -R "$GITHUB_REPOSITORY"
+
+          gh release download "$TAG" -p SHA256SUMS -O SHA256SUMS --clobber -R "$GITHUB_REPOSITORY" || true
+          cat php-8.*-macos-arm64.tar.gz.sha256 >> SHA256SUMS
+          sort -u -k2 SHA256SUMS -o SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS --clobber -R "$GITHUB_REPOSITORY"
+
+          gh release view "$TAG" --json assets --jq '.assets[].name' -R "$GITHUB_REPOSITORY" | sort
