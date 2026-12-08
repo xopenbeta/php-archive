@@ -31,6 +31,15 @@ MACOS_DEPLOYMENT_TARGET="${MACOS_DEPLOYMENT_TARGET:-12.0}"
 JOBS="${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
 
 INSTALL_DIR="php-${PHP_VERSION}-${PLATFORM}-${ARCH}"
+
+# Static Zend OPcache only works out of the box on PHP 8.5+; 8.2-8.4 force a
+# shared opcache that the relocatable package cannot load.
+PHP_SHORT="${PHP_VERSION%.*}"
+case "$PHP_SHORT" in
+    8.2 | 8.3 | 8.4) OPCACHE_SUPPORTED=0 ;;
+    *) OPCACHE_SUPPORTED=1 ;;
+esac
+export EXPECT_OPCACHE="$OPCACHE_SUPPORTED"
 PKG="$ROOT/${INSTALL_DIR}.tar.gz"
 
 export LC_ALL=C
@@ -118,6 +127,7 @@ SRC="$WORK/php-${PHP_VERSION}"
 
 # opcache is hard-coded to build as a shared extension. Patch it to compile
 # into the binaries so the packages do not need a relocatable extension_dir.
+if [ "$OPCACHE_SUPPORTED" = "1" ]; then
 log "patch opcache to build statically"
 # Release tarballs ship a pre-generated configure script; patching config.m4
 # alone has no effect. Force ext_shared=no inside the opcache block of the
@@ -138,6 +148,7 @@ if position != -1:
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(text)
 PYEOF
+fi
 
 # ── configure ─────────────────────────────────────────────────────────────────
 
@@ -192,6 +203,10 @@ if [ "$PLATFORM" = "macos" ]; then
     CONFIGURE_ARGS+=(--with-iconv="$DEPS")
 fi
 
+if [ "$OPCACHE_SUPPORTED" = "0" ]; then
+    CONFIGURE_ARGS+=(--disable-opcache)
+fi
+
 case "$PHP_VERSION" in
     8.2.*) CONFIGURE_ARGS+=(--enable-phpdbg) ;;
     8.4.* | 8.5.* | 8.6.* | 8.7.*) CONFIGURE_ARGS+=(--with-ftp-ssl) ;;
@@ -212,9 +227,11 @@ log "build php ${PHP_VERSION}"
     make -j"$JOBS"
 )
 
-[ ! -e "$SRC/modules/opcache.so" ] || die "opcache was built as a shared extension"
-"$SRC/sapi/cli/php" -n -m | grep -qx 'Zend OPcache' \
-    || die "Zend OPcache is not compiled into the CLI binary"
+if [ "$OPCACHE_SUPPORTED" = "1" ]; then
+    [ ! -e "$SRC/modules/opcache.so" ] || die "opcache was built as a shared extension"
+    "$SRC/sapi/cli/php" -n -m | grep -qx 'Zend OPcache' \
+        || die "Zend OPcache is not compiled into the CLI binary"
+fi
 
 # ── install ──────────────────────────────────────────────────────────────────
 
@@ -393,6 +410,7 @@ if [ "$PLATFORM" = "linux" ] && command -v gdb >/dev/null 2>&1; then
         "$ROOT/scripts/php-smoke.php" 2>&1 | tail -80 || true
 fi
 
-EXPECTED_VERSION="$PHP_VERSION" "$ROOT/scripts/smoke-test.sh" "$TMP_VERIFY/$INSTALL_DIR"
+EXPECTED_VERSION="$PHP_VERSION" EXPECT_OPCACHE="$OPCACHE_SUPPORTED" \
+    "$ROOT/scripts/smoke-test.sh" "$TMP_VERIFY/$INSTALL_DIR"
 
 log "done: $PKG"
