@@ -119,7 +119,7 @@ SRC="$WORK/php-${PHP_VERSION}"
 # opcache is hard-coded to build as a shared extension. Patch it to compile
 # into the binaries so the packages do not need a relocatable extension_dir.
 log "patch opcache to build statically"
-perl -0pi -e 's/  dnl Always build as shared extension\.?\n  ext_shared=yes\n//' \
+perl -0pi -e 's/  dnl Always build as shared extension\.?\n  ext_shared=yes\n//; s/\[\$ext_shared\],,/\[no\],,/' \
     "$SRC/ext/opcache/config.m4"
 if grep -q '^  ext_shared=yes$' "$SRC/ext/opcache/config.m4"; then
     die "opcache static patch did not apply; upstream config.m4 changed"
