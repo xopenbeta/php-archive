@@ -177,6 +177,8 @@ sha256sum -c php-8.6.0-linux-x86_64.tar.gz.sha256
 - macOS 产物最低支持 macOS 12.0，未做 Apple 签名/公证。
 - Linux 产物在 Ubuntu 22.04 上构建，要求 glibc ≥ 2.35；不支持 Alpine/musl。
 - 只提供 NTS（非线程安全）Unix 版本；Windows 只提供 NTS。
+- PHP 8.2–8.4 的包暂未包含 Zend OPcache；8.5/8.6 已静态内建。
+- macOS arm64 资产因 GitHub 托管 runner 容量限制暂未发布，后续补发。
 - 未编译 readline，CLI 交互模式没有历史记录与行编辑；脚本执行不受影响。
 - FPM 配置文件不通过编译期路径自动发现，需要 `-c` / `-y`（或使用 `bin/activate`）。
 - 包内路径在编译期写死为 `/<包名>`，不要依赖默认的 `php -i` 配置路径。
