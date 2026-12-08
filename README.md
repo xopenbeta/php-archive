@@ -149,7 +149,7 @@ vcruntime）。不提供 arm64 与 ZTS 变体。
 | XML | libxml、dom、simplexml、xml、xmlreader、xmlwriter、soap |
 | 图像 | gd（PNG、JPEG、FreeType） |
 | 系统 | pcntl、posix、shmop、sysvmsg、sysvsem、sysvshm、exif、fileinfo、bcmath、calendar |
-| 性能 | Zend OPcache（含 JIT，静态编译） |
+| 性能 | Zend OPcache（含 JIT，静态编译；**仅 PHP 8.5/8.6**，8.2–8.4 暂未包含） |
 
 不包含：xsl、ldap、imap、snmp、odbc、ffi、tidy、enchant、dba、bz2、readline。
 PECL 扩展（redis、xdebug 等）可用包内 `phpize` 自行编译，但需要自行准备对应依赖。
