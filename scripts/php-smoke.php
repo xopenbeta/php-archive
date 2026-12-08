@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-fwrite(STDERR, "php-smoke start\n");
+fwrite(STDERR, "php-smoke start (opcache=" . (getenv('EXPECT_OPCACHE') !== '0' ? 'yes' : 'no') . ")\n");
 flush();
 
 $failures = [];
@@ -33,7 +33,9 @@ check('pdo-pgsql', extension_loaded('pdo_pgsql') && extension_loaded('pgsql'));
 check('zip', class_exists('ZipArchive'));
 check('dom', class_exists('DOMDocument'));
 check('soap', class_exists('SoapClient'));
-check('opcache', function_exists('opcache_get_status'));
+if (getenv('EXPECT_OPCACHE') !== '0') {
+    check('opcache', function_exists('opcache_get_status'));
+}
 check('json', json_encode(['ok' => true]) === '{"ok":true}');
 
 if (class_exists('ZipArchive')) {
