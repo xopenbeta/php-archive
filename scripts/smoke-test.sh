@@ -46,7 +46,9 @@ for ext in \
     tokenizer xmlreader xmlwriter zip; do
     printf '%s\n' "$modules" | grep -qx "$ext" || missing="$missing $ext"
 done
-printf '%s\n' "$modules" | grep -qx 'zend opcache' || missing="$missing Zend-OPcache"
+if [ "${EXPECT_OPCACHE:-1}" = "1" ]; then
+    printf '%s\n' "$modules" | grep -qx 'zend opcache' || missing="$missing Zend-OPcache"
+fi
 if [ -n "$missing" ]; then
     printf '%s\n' "$modules" >&2
     die "missing extensions:$missing"
