@@ -179,6 +179,7 @@ sha256sum -c php-8.6.0-linux-x86_64.tar.gz.sha256
 - 只提供 NTS（非线程安全）Unix 版本；Windows 只提供 NTS。
 - PHP 8.2–8.4 的包暂未包含 Zend OPcache；8.5/8.6 已静态内建。
 - macOS arm64 资产因 GitHub 托管 runner 容量限制暂未发布，后续补发。
+  - `.github/workflows/build-macos-arm64.yml` 每 6 小时重试一次；runner 可用后自动构建并补到 Release。
 - 未编译 readline，CLI 交互模式没有历史记录与行编辑；脚本执行不受影响。
 - FPM 配置文件不通过编译期路径自动发现，需要 `-c` / `-y`（或使用 `bin/activate`）。
 - 包内路径在编译期写死为 `/<包名>`，不要依赖默认的 `php -i` 配置路径。
