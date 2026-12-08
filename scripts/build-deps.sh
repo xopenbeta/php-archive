@@ -461,7 +461,7 @@ build_icu() {
             --disable-shared --enable-static \
             --with-data-packaging=static \
             --disable-samples --disable-tests --disable-extras \
-            --disable-icuio --disable-layoutex
+            --disable-layoutex
         make -j"$JOBS"
         make install
     )
