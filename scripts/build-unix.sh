@@ -119,11 +119,27 @@ SRC="$WORK/php-${PHP_VERSION}"
 # opcache is hard-coded to build as a shared extension. Patch it to compile
 # into the binaries so the packages do not need a relocatable extension_dir.
 log "patch opcache to build statically"
-perl -0pi -e 's/  dnl Always build as shared extension\.?\n  ext_shared=yes\n//; s/\[\$ext_shared\],,/\[no\],,/' \
-    "$SRC/ext/opcache/config.m4"
-if grep -q '^  ext_shared=yes$' "$SRC/ext/opcache/config.m4"; then
-    die "opcache static patch did not apply; upstream config.m4 changed"
-fi
+# Release tarballs ship a pre-generated configure script; patching config.m4
+# alone has no effect. Force ext_shared=no inside the opcache block of the
+# generated script (PHP 8.2-8.4 default to a shared opcache).
+python3 - "$SRC/configure" <<'PYEOF'
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as handle:
+    text = handle.read()
+
+marker = 'if test "$PHP_OPCACHE" != "no"; then'
+position = text.find(marker)
+if position == -1:
+    raise SystemExit("opcache marker not found in configure")
+
+shared = text.find("ext_shared=yes", position)
+if shared != -1:
+    text = text[:shared] + "ext_shared=no" + text[shared + len("ext_shared=yes") :]
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(text)
+PYEOF
 
 # ── configure ─────────────────────────────────────────────────────────────────
 
