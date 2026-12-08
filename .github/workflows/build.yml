@@ -101,7 +101,6 @@ jobs:
   release:
     name: Publish release
     needs:
-      - macos_arm64
       - macos_x86_64
       - linux_x86_64
       - linux_arm64
