@@ -131,14 +131,12 @@ with open(path, encoding="utf-8") as handle:
 
 marker = 'if test "$PHP_OPCACHE" != "no"; then'
 position = text.find(marker)
-if position == -1:
-    raise SystemExit("opcache marker not found in configure")
-
-shared = text.find("ext_shared=yes", position)
-if shared != -1:
-    text = text[:shared] + "ext_shared=no" + text[shared + len("ext_shared=yes") :]
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(text)
+if position != -1:
+    shared = text.find("ext_shared=yes", position)
+    if shared != -1:
+        text = text[:shared] + "ext_shared=no" + text[shared + len("ext_shared=yes") :]
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
 PYEOF
 
 # ── configure ─────────────────────────────────────────────────────────────────
